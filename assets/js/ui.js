@@ -80,6 +80,7 @@ if (grid) {
     const by = { low: (a, b) => (p(a) ?? Infinity) - (p(b) ?? Infinity), high: (a, b) => (p(b) ?? -1) - (p(a) ?? -1), name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, 'en', { numeric: true }) }[v.sort] || ((a, b) => order.get(a) - order.get(b));
     grid.append(...[...cards].sort(by));
     $('#resultCount').textContent = `${shown} ${shown === 1 ? 'product' : 'products'}`; $('#empty').hidden = shown > 0;
+    const note = $('#searchNote'); if (note) { note.hidden = !words.length; $('span', note).textContent = `Results for “${v.q.trim()}”`; }
     if (form && address) { const q = new URLSearchParams(Object.entries(v).filter(([, x]) => x)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   };
   if (form) { form.addEventListener('input', apply); form.addEventListener('submit', e => e.preventDefault()); $('#resetFilters').addEventListener('click', () => { for (const f of form.elements) if (f.name) f.tagName === 'SELECT' ? f.selectedIndex = 0 : f.value = ''; apply(); }); }
