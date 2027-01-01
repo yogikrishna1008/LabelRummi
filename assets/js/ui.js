@@ -80,11 +80,25 @@ if (grid) {
     const by = { low: (a, b) => (p(a) ?? Infinity) - (p(b) ?? Infinity), high: (a, b) => (p(b) ?? -1) - (p(a) ?? -1), name: (a, b) => a.dataset.name.localeCompare(b.dataset.name, 'en', { numeric: true }) }[v.sort] || ((a, b) => order.get(a) - order.get(b));
     grid.append(...[...cards].sort(by));
     $('#resultCount').textContent = `${shown} ${shown === 1 ? 'product' : 'products'}`; $('#empty').hidden = shown > 0;
-    const label = $('#sortText'); if (label) label.textContent = form.elements.sort.selectedOptions[0].text;
+    const picks = $$('#sortMenu button'), pick = picks.find(b => b.dataset.sort === v.sort) || picks[0];
+    if (pick) { $('#sortText').textContent = pick.textContent; picks.forEach(b => b.setAttribute('aria-checked', b === pick)); }
     const note = $('#searchNote'); if (note) { note.hidden = !words.length; $('span', note).textContent = `Results for “${v.q.trim()}”`; }
     if (form && address) { const q = new URLSearchParams(Object.entries(v).filter(([, x]) => x)); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); }
   };
   if (form) { form.addEventListener('input', apply); form.addEventListener('submit', e => e.preventDefault()); $('#resetFilters').addEventListener('click', () => { for (const f of form.elements) if (f.name) f.tagName === 'SELECT' ? f.selectedIndex = 0 : f.value = ''; apply(); }); }
+  const sortButton = $('#sortButton'), menu = $('#sortMenu');
+  if (menu) {
+    const items = $$('button', menu), open = on => { menu.hidden = !on; sortButton.setAttribute('aria-expanded', on); if (on) items.find(b => b.getAttribute('aria-checked') === 'true').focus(); };
+    sortButton.addEventListener('click', () => open(menu.hidden));
+    items.forEach(b => b.addEventListener('click', () => { form.elements.sort.value = b.dataset.sort; apply(); open(false); sortButton.focus(); }));
+    menu.addEventListener('keydown', e => {
+      const i = items.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); items.at(to % items.length).focus(); }
+      if (e.key === 'Escape') { open(false); sortButton.focus(); }
+      if (e.key === 'Tab') open(false);
+    });
+    document.addEventListener('pointerdown', e => { if (!menu.hidden && !e.target.closest('.sortbox')) open(false); }, { signal });
+  }
   if (page === 'wishlist') document.addEventListener('lr:change', apply, { signal });
   apply();
 }
