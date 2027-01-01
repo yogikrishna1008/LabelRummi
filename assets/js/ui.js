@@ -38,6 +38,24 @@ $('#copyEnquiry').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(text.value); $('#enquiryStatus').textContent = 'Message copied.'; }
   catch { text.select(); $('#enquiryStatus').textContent = 'Message selected. Use Copy on your device.'; }
 });
+// An order: a clear summary first. It reaches Label Rummi only when the customer presses send in WhatsApp.
+const order = $('#orderDialog'); let orderText = '';
+function openOrder(button, lines, note = '') {
+  const message = orderMessage(lines, ORIGIN, note);
+  if (!order || !button.hasAttribute('data-order')) return openEnquiry(message);
+  orderText = message; const t = store.totals(lines);
+  $('#orderLines').replaceChildren(...lines.map(l => el('li', {}, el('div', {}, el('strong', {}, l.product.name), el('span', {}, [l.product.sku, l.colour, l.size, `Quantity ${l.qty}`].filter(Boolean).join(' · '))), el('b', {}, l.product.price == null ? 'On enquiry' : money(l.product.price * l.qty)))));
+  $('#orderTotal').textContent = t.sum ? money(t.sum) : 'On enquiry';
+  $('#orderNote').hidden = !note.trim(); $('#orderNote').textContent = note.trim() ? `Your request: ${note.trim()}` : '';
+  $('#orderReview').hidden = false; $('#orderSent').hidden = true; $('#orderStatus').textContent = '';
+  order.showModal(); $('#orderTitle').focus();
+}
+if (order) {
+  const send = () => hooks.open(waLink(WHATSAPP, orderText));
+  $('#placeOrder').addEventListener('click', () => { send(); $('#orderReview').hidden = true; $('#orderSent').hidden = false; $('#sentTitle').focus(); });
+  $('#orderAgain').addEventListener('click', send);
+  $('#orderCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(orderText); $('#orderStatus').textContent = 'Order copied. You can paste it in WhatsApp.'; } catch { $('#orderStatus').textContent = 'Copying did not work. Please use Open WhatsApp again.'; } });
+}
 document.addEventListener('click', e => { if (e.target.closest('[data-bespoke]')) openEnquiry(bespokeMessage()); });
 
 /** Starts the page now on screen: a product list, a product or the bag. */
@@ -108,7 +126,7 @@ if (product) {
   const count = () => !qty ? 1 : Math.min(+qty.max || store.MAX_QTY, Math.max(1, Math.floor(+qty.value) || 1));
   qty?.addEventListener('change', () => { qty.value = count(); });
   $('#addToBag')?.addEventListener('click', () => { if (ready()) { store.addToBag(p.id, size(), colour(), count()); toast('Added to your bag.'); } });
-  $('#enquireNow').addEventListener('click', () => { if (p.availability === 'sold_out' || ready()) openEnquiry(orderMessage([{ product: p, size: size(), colour: colour(), qty: qty ? count() : 1 }], ORIGIN)); });
+  $('#enquireNow').addEventListener('click', e => { if (p.availability === 'sold_out' || ready()) openOrder(e.currentTarget, [{ product: p, size: size(), colour: colour(), qty: qty ? count() : 1 }]); });
 }
 
 /* ---------- bag page ---------- */
@@ -133,7 +151,7 @@ if (bagList) {
   };
   document.addEventListener('lr:change', draw, { signal }); draw();
   $('#goCheckout')?.addEventListener('click', () => { try { sessionStorage.setItem('lr-note', $('#bagNote').value); } catch { /* the note can be typed again */ } });
-  $('#enquireBag').addEventListener('click', () => openEnquiry(orderMessage(store.getBag(), ORIGIN, $('#bagNote').value)));
+  $('#enquireBag').addEventListener('click', e => openOrder(e.currentTarget, store.getBag(), $('#bagNote').value));
 }
 /* ---------- development-only UPI prototype ---------- */
 const upi = $('#upiPrototype');
