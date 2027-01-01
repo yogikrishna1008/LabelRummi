@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /bag/
+Disallow: /wishlist/
+
+Sitemap: https://www.labelrummi.com/sitemap.xml
